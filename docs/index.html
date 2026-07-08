@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Družinsko drevo</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #e9e7e2;
+    display: flex; flex-direction: column;
+  }
+  #toolbar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 10px 14px; background: #ffffff; border-bottom: 1px solid #d5d2cb;
+  }
+  #toolbar button {
+    font: inherit; font-size: 13px; padding: 6px 12px; cursor: pointer;
+    border: 1px solid #b9b5ac; border-radius: 6px; background: #f6f5f2; color: #333;
+  }
+  #toolbar button:hover { background: #ecebe6; }
+  #toolbar button.primary { background: #4E81BD; border-color: #3d689a; color: #fff; }
+  #toolbar button.primary:hover { background: #40699b; }
+  #toolbar a.dl {
+    font-size: 13px; padding: 6px 12px; text-decoration: none;
+    border: 1px solid #b9b5ac; border-radius: 6px; background: #f6f5f2; color: #333;
+  }
+  #toolbar a.dl:hover { background: #ecebe6; }
+  #filename { font-size: 13px; color: #555; }
+  #zoomctl { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+  #zoomlabel { font-size: 12px; color: #666; min-width: 42px; text-align: center; }
+  #warnings {
+    display: none; padding: 8px 14px; background: #fdf3d7; border-bottom: 1px solid #e5d69a;
+    color: #7a5d00; font-size: 12.5px; white-space: pre-line;
+  }
+  #viewport { flex: 1; overflow: auto; }
+  #viewport.pannable { cursor: grab; }
+  #viewport.panning { cursor: grabbing; user-select: none; }
+  #dropzone {
+    height: 100%; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 14px; color: #666; text-align: center; padding: 20px;
+  }
+  #dropzone h1 { font-size: 26px; font-weight: 600; color: #444; }
+  #dropzone p { font-size: 14px; max-width: 480px; line-height: 1.5; }
+  #dropzone.drag { outline: 3px dashed #4E81BD; outline-offset: -14px; background: #eef3fa; }
+  svg { display: block; }
+  @media print {
+    #toolbar, #warnings { display: none !important; }
+    body { background: #fff; }
+    #viewport { overflow: visible; }
+    svg { width: 100% !important; height: auto !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="toolbar">
+  <button class="primary" id="btnOpen">📂 Odpri Excel datoteko</button>
+  <a class="dl" href="Druzinsko_drevo_predloga.xlsx" download>⬇ Prazna predloga (.xlsx)</a>
+  <a class="dl" href="index.html" download="druzinsko-drevo.html">⬇ Ta stran (.html)</a>
+  <span id="filename">ni izbrane datoteke</span>
+  <div id="zoomctl">
+    <button id="btnZoomOut">−</button>
+    <span id="zoomlabel">100 %</span>
+    <button id="btnZoomIn">+</button>
+    <button id="btnFit">Prilagodi širini</button>
+    <button id="btnPrint">🖨 Natisni / PDF</button>
+  </div>
+</div>
+<div id="warnings"></div>
+<div id="viewport">
+  <div id="dropzone">
+    <h1>Družinsko drevo</h1>
+    <p>Klikni <b>»Odpri Excel datoteko«</b> in izberi svojo <b>.xlsx</b> datoteko (ali jo povleci sem).<br>
+       Če šele začenjaš, si prenesi <b>prazno predlogo</b> zgoraj in jo izpolni v Excelu.</p>
+    <p><b>Tvoji podatki ne gredo nikamor.</b> Datoteka se prebere in nariše v tvojem brskalniku – nič se ne pošlje na splet.
+       Stran lahko preneseš in jo uporabljaš brez internetne povezave.</p>
+    <p>Drevo se nariše iz lista »Podatki«. <b>Naslov drevesa je ime datoteke</b> – tako se imenuje tudi shranjeni PDF. Če datoteko popraviš v Excelu in shraniš, se prikaz samodejno osveži (Chrome/Edge) – v drugih brskalnikih datoteko znova odpri.</p>
+    <p>Po drevesu se premikaš z <b>vlečenjem z miško</b> (drži levi gumb in povleci), povečuješ pa s <b>Ctrl + kolescem</b> ali z gumboma −/+.</p>
+  </div>
+</div>
+<input type="file" id="fileInput" accept=".xlsx" style="display:none">
+
+<script>
+'use strict';
+
+/* ============================ Nastavitve videza ============================ */
+const BOX_W = 138, BOX_H = 52;       // velikost okvirčka osebe
+const PBOX_W = 118, PBOX_H = 44;     // manjši okvirček partnerja (pod osebo)
+const PSTACK_GAP = 4;                // razmik oseba–partner (navpično)
+const H_GAP = 16;                    // razmik med sosednjimi vejami
+const STAG_STEP = 84;                // horizontalni korak šahovsko zamaknjenih listov
+const SUB_GAP = 8;                   // razmik med zgornjo in spodnjo podvrstico
+const V_PAD = 10;                    // rob znotraj pasu generacije
+const CONNECT = 30;                  // prostor za povezave med generacijama
+const MARGIN_L = 78, MARGIN_R = 30;  // levi rob (oznake generacij), desni rob
+const TITLE_H = 56;                  // prostor za naslov
+const LEGEND_H = 60;                 // prostor za legendo spodaj
+
+const GEN_COLORS = ['#7E5FA4','#4E81BD','#3BA07E','#61A844','#C3B32B','#E2892F','#C0504D','#4BACC6'];
+const PARTNER_COLOR = '#9DA0AF';
+const LINE_COLOR = '#9aa3b8';
+
+let treeTitle = 'Družinsko drevo';   // ime naložene datoteke brez končnice
+
+const genColor = g => GEN_COLORS[(g - 1) % GEN_COLORS.length];
+
+/* ============================ Branje XLSX (ZIP) ============================ */
+async function unzip(buf) {
+  const dv = new DataView(buf), u8 = new Uint8Array(buf);
+  let eocd = -1;
+  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 22 - 65557); i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('Datoteka ni veljavna .xlsx (ZIP) datoteka.');
+  const count = dv.getUint16(eocd + 10, true);
+  let off = dv.getUint32(eocd + 16, true);
+  const entries = {};
+  const td = new TextDecoder('utf-8');
+  for (let i = 0; i < count; i++) {
+    if (dv.getUint32(off, true) !== 0x02014b50) break;
+    const method = dv.getUint16(off + 10, true);
+    const csize  = dv.getUint32(off + 20, true);
+    const nlen   = dv.getUint16(off + 28, true);
+    const elen   = dv.getUint16(off + 30, true);
+    const clen   = dv.getUint16(off + 32, true);
+    const lho    = dv.getUint32(off + 42, true);
+    const name   = td.decode(u8.subarray(off + 46, off + 46 + nlen));
+    entries[name] = { method, csize, lho };
+    off += 46 + nlen + elen + clen;
+  }
+  async function readText(name) {
+    const f = entries[name];
+    if (!f) return null;
+    const nl = dv.getUint16(f.lho + 26, true), el = dv.getUint16(f.lho + 28, true);
+    const start = f.lho + 30 + nl + el;
+    const data = u8.subarray(start, start + f.csize);
+    let bytes;
+    if (f.method === 0) bytes = data;
+    else {
+      const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+    }
+    return td.decode(bytes);
+  }
+  return { entries, readText };
+}
+
+function parseXml(text) {
+  return new DOMParser().parseFromString(text, 'application/xml');
+}
+
+function colIndex(ref) { // "BC12" -> 54
+  let c = 0;
+  for (const ch of ref) {
+    if (ch >= 'A' && ch <= 'Z') c = c * 26 + ch.charCodeAt(0) - 64;
+    else break;
+  }
+  return c - 1;
+}
+
+async function readWorkbook(buf) {
+  const zip = await unzip(buf);
+  // skupni nizi
+  const shared = [];
+  const ssText = await zip.readText('xl/sharedStrings.xml');
+  if (ssText) {
+    for (const si of parseXml(ssText).getElementsByTagName('si')) {
+      let s = '';
+      for (const t of si.getElementsByTagName('t')) s += t.textContent;
+      shared.push(s);
+    }
+  }
+  // najdi list "Podatki*" (sicer prvi list)
+  const wbXml = parseXml(await zip.readText('xl/workbook.xml'));
+  const relsXml = parseXml(await zip.readText('xl/_rels/workbook.xml.rels'));
+  const relMap = {};
+  for (const r of relsXml.getElementsByTagName('Relationship')) {
+    let t = r.getAttribute('Target').replace(/^\//, '');
+    if (!t.startsWith('xl/')) t = 'xl/' + t;
+    relMap[r.getAttribute('Id')] = t;
+  }
+  let target = null, first = null;
+  for (const s of wbXml.getElementsByTagName('sheet')) {
+    const rid = s.getAttribute('r:id') || s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+    const path = relMap[rid];
+    if (!path) continue;
+    if (!first) first = path;
+    if (s.getAttribute('name').toLowerCase().startsWith('podatki')) { target = path; break; }
+  }
+  target = target || first;
+  if (!target) throw new Error('V datoteki ni najdenega delovnega lista.');
+  // preberi vrstice
+  const sheetXml = parseXml(await zip.readText(target));
+  const rows = [];
+  for (const row of sheetXml.getElementsByTagName('row')) {
+    const vals = [];
+    for (const c of row.getElementsByTagName('c')) {
+      const t = c.getAttribute('t');
+      let val = '';
+      if (t === 'inlineStr') {
+        for (const tt of c.getElementsByTagName('t')) val += tt.textContent;
+      } else {
+        const v = c.getElementsByTagName('v')[0];
+        if (v) val = (t === 's') ? shared[parseInt(v.textContent, 10)] : v.textContent;
+      }
+      vals[colIndex(c.getAttribute('r'))] = val;
+    }
+    rows.push(vals);
+  }
+  return rows;
+}
+
+/* ============================ Podatkovni model ============================ */
+// datum kot ga je vpisal uporabnik: "1.1.1925" | "3.1950" | "1950";
+// Excelov zaporedni datum pretvorimo v d.m.yyyy
+function dateText(v) {
+  v = String(v ?? '').trim();
+  if (!v) return '';
+  const n = parseFloat(v.replace(',', '.'));
+  if (isFinite(n) && String(n) === v && n > 2400) {
+    const d = new Date(Date.UTC(1899, 11, 30) + n * 86400000);
+    return d.getUTCDate() + '.' + (d.getUTCMonth() + 1) + '.' + d.getUTCFullYear();
+  }
+  return v;
+}
+
+// primerjalni ključ za razvrščanje po starosti: yyyymmdd (manjkajoči deli = 0)
+function dateKey(v) {
+  v = String(v ?? '').trim();
+  if (!v) return null;
+  const n = parseFloat(v.replace(',', '.'));
+  if (isFinite(n) && String(n) === v && n > 2400) {
+    const d = new Date(Date.UTC(1899, 11, 30) + n * 86400000);
+    return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+  }
+  const parts = v.split(/[.\/\-\s]+/).filter(Boolean).map(x => parseInt(x, 10));
+  if (parts.some(isNaN)) return null;
+  let y, m = 0, dd = 0;
+  if (parts.length === 1) y = parts[0];                       // 1950
+  else if (parts.length === 2) { m = parts[0]; y = parts[1]; } // 3.1950
+  else { dd = parts[0]; m = parts[1]; y = parts[2]; }          // 15.3.1950
+  if (!(y >= 1000 && y <= 2400)) return null;
+  return y * 10000 + m * 100 + dd;
+}
+
+// v okvirčku izpišemo oba datuma (rojstvo – smrt)
+function lifeText(p) {
+  if (p.born && p.died) return p.born + ' – ' + p.died;
+  if (p.born) return '* ' + p.born;
+  if (p.died) return '† ' + p.died;
+  return '';
+}
+
+// stolpce poiščemo po imenu glave, ne po zaporedni številki –
+// tako je vseeno, kje v tabeli stoji stolpec »Generacija (auto)«
+function mapColumns(hdr, warnings) {
+  const want = {
+    ime:     ['ime'],
+    priimek: ['priimek'],
+    vloga:   ['vloga'],
+    odKoga:  ['od koga'],
+    born:    ['datum rojstva', 'rojstvo', 'rojen'],
+    died:    ['datum smrti', 'smrt', 'umrl'],
+    kraj:    ['kraj'],
+    opombe:  ['opombe', 'opomba']
+  };
+  const cells = hdr.map(h => norm(h).toLowerCase());
+  const col = {};
+  for (const [key, aliases] of Object.entries(want)) {
+    col[key] = cells.findIndex(c => c && aliases.some(a => c.startsWith(a)));
+  }
+  // varovalo: če glave ni (npr. datoteka brez naslovne vrstice), uporabi znano postavitev
+  if (col.ime < 0 || col.priimek < 0) {
+    warnings.push('Glave tabele ni bilo mogoče prebrati – uporabljena je privzeta postavitev stolpcev A–H.');
+    const gen = cells[4] && cells[4].startsWith('generacija');
+    const d = gen ? 5 : 4;
+    return { ime: 0, priimek: 1, vloga: 2, odKoga: 3, born: d, died: d + 1, kraj: d + 2, opombe: d + 3 };
+  }
+  for (const [key, idx] of Object.entries(col)) {
+    if (idx < 0) warnings.push(`V glavi tabele ni stolpca za »${key}« – polje ostane prazno.`);
+  }
+  return col;
+}
+
+// počisti nevidne razlike v imenih (nedeljivi presledki, dvojni presledki)
+const norm = s => String(s ?? '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+
+function buildModel(rows) {
+  const warnings = [];
+  const people = [];
+  const col = mapColumns(rows[0] || [], warnings);
+  const at = (r, i) => (i >= 0 ? r[i] : undefined);
+  for (let i = 1; i < rows.length; i++) {          // vrstica 0 = glava tabele
+    const r = rows[i] || [];
+    const ime = norm(at(r, col.ime)), priimek = norm(at(r, col.priimek));
+    if (!ime && !priimek) continue;
+    const bornRaw = at(r, col.born);
+    people.push({
+      row: i + 1,
+      ime, priimek,
+      full: norm(ime + ' ' + priimek),
+      vloga: norm(at(r, col.vloga)).toLowerCase(),
+      odKoga: norm(at(r, col.odKoga)),
+      born: dateText(bornRaw), died: dateText(at(r, col.died)),
+      bornKey: dateKey(bornRaw),
+      kraj: String(at(r, col.kraj) ?? '').trim(),
+      opombe: String(at(r, col.opombe) ?? '').trim(),
+      partners: [], children: [], gen: 0
+    });
+  }
+  if (!people.length) throw new Error('List »Podatki« ne vsebuje nobene osebe.');
+
+  const byName = new Map();
+  for (const p of people) {
+    if (!byName.has(p.full)) byName.set(p.full, []);
+    byName.get(p.full).push(p);
+  }
+  const resolve = (name, self) => {
+    const list = (byName.get(name) || []).filter(p => p !== self);
+    if (list.length > 1) warnings.push(`Ime »${name}« ni enolično (${list.length}× v tabeli) – uporabljena je prva vrstica.`);
+    return list[0] || null;
+  };
+
+  const roots = [];
+  for (const p of people) {
+    if (p.vloga.startsWith('partner')) {
+      const t = resolve(p.odKoga, p);
+      if (t) t.partners.push(p);
+      else { warnings.push(`Vrstica ${p.row}: partner »${p.full}« – oseba »${p.odKoga}« ni najdena; prikazan kot samostojen.`); roots.push(p); }
+    } else if (p.vloga.startsWith('otrok')) {
+      let t = resolve(p.odKoga, p);
+      if (t && t.vloga.startsWith('partner')) t = resolve(t.odKoga, t) || t;  // otrok partnerja → poveži na krvno linijo
+      if (t) t.children.push(p);
+      else { warnings.push(`Vrstica ${p.row}: otrok »${p.full}« – starš »${p.odKoga}« ni najden; prikazan kot koren.`); roots.push(p); }
+    } else {
+      roots.push(p);                                // koren drevesa (brez vloge)
+    }
+  }
+  if (!roots.length) { warnings.push('Ni korena drevesa (osebe brez vloge) – uporabljena je prva oseba.'); roots.push(people[0]); }
+
+  // osebe v drevesu (otroci, ne partnerji) razvrščene po starosti:
+  // najstarejši skrajno levo → najmlajši skrajno desno, od 1. generacije naprej.
+  // Osebe brez datuma rojstva ostanejo na koncu, v vrstnem redu iz tabele.
+  const byAge = (a, b) => {
+    if (a.bornKey != null && b.bornKey != null) return a.bornKey - b.bornKey || a.row - b.row;
+    if (a.bornKey != null) return -1;
+    if (b.bornKey != null) return 1;
+    return a.row - b.row;
+  };
+  roots.sort(byAge);
+  for (const p of people) p.children.sort(byAge);
+
+  // generacije: koren = 1, otrok = starš + 1, partner = enako (samodejni izračun, stolpec E se ne upošteva)
+  const seen = new Set();
+  const queue = roots.map(r => [r, 1]);
+  while (queue.length) {
+    const [p, g] = queue.shift();
+    if (seen.has(p)) { continue; }
+    seen.add(p);
+    p.gen = g;
+    for (const pa of p.partners) pa.gen = g;
+    for (const c of p.children) queue.push([c, g + 1]);
+  }
+  return { roots, people, warnings };
+}
+
+/* ============================ Postavitev (layout) ============================ */
+// višina enote: oseba + pod njo naloženi partnerji
+function unitH(p) {
+  return BOX_H + p.partners.length * (PBOX_H + PSTACK_GAP);
+}
+// razporeditev otrok: šahovsko zamaknjeni (podvrstici 0/1); sosednja lista
+// v različnih podvrsticah se lahko horizontalno prekrivata
+function packChildren(p) {
+  const xs = [];
+  let x = 0;
+  p.children.forEach((c, i) => {
+    if (i > 0) {
+      const prev = p.children[i - 1];
+      const bothLeaf = !c.children.length && !prev.children.length;
+      if (bothLeaf && c.subRow !== prev.subRow) x -= (BOX_W - STAG_STEP);
+      else x += H_GAP;
+    }
+    xs.push(x);
+    x += subtreeWidth(c);
+  });
+  return { xs, width: p.children.length ? x : 0 };
+}
+function subtreeWidth(p) {
+  if (p._w) return p._w;
+  return (p._w = Math.max(BOX_W, packChildren(p).width));
+}
+function placeNode(p, x0) {
+  const sw = subtreeWidth(p);
+  const { xs, width: cw } = packChildren(p);
+  p.x = x0 + (sw - BOX_W) / 2;                     // okvirček na sredino svoje veje
+  const cx0 = x0 + (sw - cw) / 2;
+  p.children.forEach((c, i) => placeNode(c, cx0 + xs[i]));
+}
+
+/* ============================ Risanje (SVG) ============================ */
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+function personBox(p, color, small) {
+  const w = small ? PBOX_W : BOX_W, h = small ? PBOX_H : BOX_H;
+  const fs = small ? [10, 8.5] : [12, 10];
+  const life = lifeText(p);
+  const tip = p.opombe ? `<title>${esc(p.opombe)}</title>` : '';
+  const cx = p.bx + w / 2;
+  const lines = [[p.full, fs[0], '600', '#fff']];
+  if (life) lines.push([life, fs[1], '400', 'rgba(255,255,255,.9)']);
+  if (p.kraj) lines.push([p.kraj, fs[1], '400', 'rgba(255,255,255,.85)']);
+  const lh = h / (lines.length + 1);
+  let t = `<g>${tip}<rect x="${p.bx}" y="${p.y}" width="${w}" height="${h}" rx="5"
+      fill="${color}" stroke="rgba(0,0,0,.25)" stroke-width="1"/>`;
+  lines.forEach(([txt, size, wgt, fill], i) => {
+    t += `<text x="${cx}" y="${(p.y + lh * (i + 1) + size * 0.36).toFixed(1)}" text-anchor="middle"
+      font-size="${size}" font-weight="${wgt}" fill="${fill}">${esc(txt)}</text>`;
+  });
+  return t + '</g>';
+}
+
+function render(model) {
+  const { roots, people, warnings } = model;
+  for (const p of people) { p._w = 0; p.subRow = 0; }
+
+  // podvrstici: bratje in sestre izmenično zgoraj/spodaj (šahovsko)
+  for (const p of people) p.children.forEach((c, i) => { c.subRow = i % 2; });
+
+  let x = MARGIN_L, maxGen = 1;
+  for (const r of roots) { placeNode(r, x); x += subtreeWidth(r) + H_GAP * 3; }
+  for (const p of people) if (p.gen) maxGen = Math.max(maxGen, p.gen);
+
+  // višine pasov: v vsakem pasu do dve podvrstici, visoki kot najvišja enota
+  const maxH0 = {}, maxH1 = {};
+  for (const p of people) {
+    if (p.x == null) continue;
+    const t = p.subRow ? maxH1 : maxH0;
+    t[p.gen] = Math.max(t[p.gen] || 0, unitH(p));
+  }
+  const bandTop = {}, bandH = {}, subOff = {};
+  let yCur = TITLE_H;
+  for (let g = 1; g <= maxGen; g++) {
+    const conn = g > 1 ? CONNECT : 0;
+    subOff[g] = (maxH0[g] || BOX_H) + SUB_GAP;
+    const stackH = maxH1[g] ? subOff[g] + maxH1[g] : (maxH0[g] || BOX_H);
+    bandTop[g] = yCur;
+    bandH[g] = conn + V_PAD + stackH + V_PAD;
+    yCur += bandH[g];
+  }
+  // položaji okvirčkov (oseba + partnerji pod njo)
+  for (const p of people) {
+    if (p.x == null) continue;
+    p.bx = p.x;
+    p.y = bandTop[p.gen] + (p.gen > 1 ? CONNECT : 0) + V_PAD + (p.subRow ? subOff[p.gen] : 0);
+    p.partners.forEach((pa, i) => {
+      pa.bx = p.x + (BOX_W - PBOX_W);              // poravnano desno pod osebo
+      pa.y = p.y + BOX_H + PSTACK_GAP + i * (PBOX_H + PSTACK_GAP);
+    });
+  }
+  const totalW = Math.max(x - H_GAP * 3 + MARGIN_R, 720);
+  const totalH = yCur + LEGEND_H;
+
+  let svg = '';
+  // pasovi generacij
+  for (let g = 1; g <= maxGen; g++) {
+    svg += `<rect x="0" y="${bandTop[g]}" width="${totalW}" height="${bandH[g]}" fill="${genColor(g)}" opacity="${g % 2 ? 0.10 : 0.05}"/>`;
+    svg += `<text x="12" y="${bandTop[g] + bandH[g] / 2 + 4}" font-size="11" fill="#8b8b86">Gen. ${g}</text>`;
+  }
+  // povezave
+  for (const p of people) {
+    if (p.bx == null) continue;
+    if (p.partners.length) {  // navpična črtica oseba–partner
+      const lx = p.bx + BOX_W - PBOX_W / 2;
+      svg += `<line x1="${lx}" y1="${p.y + BOX_H}" x2="${lx}" y2="${p.y + BOX_H + PSTACK_GAP}" stroke="${LINE_COLOR}" stroke-width="1.5"/>`;
+    }
+    if (p.children.length) {
+      const px = p.bx + BOX_W / 2, py = p.y + unitH(p);
+      const busY = bandTop[p.gen + 1] + CONNECT / 2;
+      let minX = px, maxX = px;
+      for (const c of p.children) {
+        const cxTop = c.bx + BOX_W / 2;
+        minX = Math.min(minX, cxTop); maxX = Math.max(maxX, cxTop);
+        svg += `<line x1="${cxTop}" y1="${busY}" x2="${cxTop}" y2="${c.y}" stroke="${LINE_COLOR}" stroke-width="1.5"/>`;
+      }
+      svg += `<line x1="${px}" y1="${py}" x2="${px}" y2="${busY}" stroke="${LINE_COLOR}" stroke-width="1.5"/>`;
+      svg += `<line x1="${minX}" y1="${busY}" x2="${maxX}" y2="${busY}" stroke="${LINE_COLOR}" stroke-width="1.5"/>`;
+    }
+  }
+  // okvirčki
+  for (const p of people) {
+    if (p.bx == null) continue;
+    const partner = p.vloga.startsWith('partner');
+    svg += personBox(p, partner ? PARTNER_COLOR : genColor(p.gen), partner);
+  }
+  // naslov = ime datoteke brez končnice
+  svg += `<text x="${totalW / 2}" y="34" text-anchor="middle" font-size="22" fill="#333">${esc(treeTitle)}</text>`;
+  // legenda
+  {
+    const items = [['Partner', PARTNER_COLOR]];
+    for (let g = 1; g <= maxGen; g++) items.push(['Gen. ' + g, genColor(g)]);
+    const iw = 118, perRow = Math.max(1, Math.floor((totalW - 40) / iw));
+    const rowsN = Math.ceil(items.length / perRow);
+    const ly = totalH - rowsN * 20 - 14;
+    const lx = totalW - Math.min(items.length, perRow) * iw - 24;
+    items.forEach(([label, color], i) => {
+      const ix = lx + (i % perRow) * iw, iy = ly + Math.floor(i / perRow) * 20;
+      svg += `<rect x="${ix}" y="${iy}" width="14" height="14" rx="3" fill="${color}"/>
+              <text x="${ix + 20}" y="${iy + 11}" font-size="11" fill="#555">${esc(label)}</text>`;
+    });
+  }
+
+  document.getElementById('viewport').innerHTML =
+    `<svg id="tree" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalW} ${totalH}"
+       width="${totalW}" height="${totalH}" style="background:#faf9f5">
+       <rect x="0" y="0" width="${totalW}" height="${totalH}" fill="#faf9f5"/>${svg}</svg>`;
+  baseW = totalW; baseH = totalH;
+  fitWidth();                                      // ob nalaganju vedno prilagodi širini okna
+
+  const wEl = document.getElementById('warnings');
+  wEl.style.display = warnings.length ? 'block' : 'none';
+  wEl.textContent = warnings.map(w => '⚠ ' + w).join('\n');
+}
+
+/* ============================ Povečava ============================ */
+// zoom 1 = drevo natanko po širini okna (»prilagojeno širini«); oznaka kaže odmik od te
+// osnove, torej 0 % takoj po nalaganju, +/− ob ročnem povečevanju in pomanjševanju.
+let zoom = 1, fitZoom = 1, baseW = 0, baseH = 0;
+
+function computeFit() {
+  const vpW = document.getElementById('viewport').clientWidth - 20;
+  return baseW ? Math.max(0.05, vpW / baseW) : 1;
+}
+function applyZoom() {
+  const svg = document.getElementById('tree');
+  if (!svg) return;
+  svg.setAttribute('width', baseW * zoom);
+  svg.setAttribute('height', baseH * zoom);
+  const rel = Math.round((zoom / fitZoom - 1) * 100);
+  document.getElementById('zoomlabel').textContent = (rel > 0 ? '+' : '') + rel + ' %';
+  document.getElementById('viewport').classList.add('pannable');
+}
+function fitWidth() {
+  if (!baseW) return;
+  fitZoom = computeFit();
+  zoom = fitZoom;
+  applyZoom();
+}
+const ZMIN = () => fitZoom * 0.2, ZMAX = () => Math.max(3, fitZoom * 6);
+document.getElementById('btnZoomIn').onclick  = () => { zoom = Math.min(ZMAX(), zoom * 1.2); applyZoom(); };
+document.getElementById('btnZoomOut').onclick = () => { zoom = Math.max(ZMIN(), zoom / 1.2); applyZoom(); };
+document.getElementById('btnFit').onclick = fitWidth;
+document.getElementById('btnPrint').onclick = () => window.print();
+
+/* ============================ Premikanje z miško (pan) ============================ */
+{
+  const vpEl = document.getElementById('viewport');
+  let panning = false, startX = 0, startY = 0, startL = 0, startT = 0;
+  vpEl.addEventListener('mousedown', e => {
+    if (e.button !== 0 || !document.getElementById('tree')) return;
+    panning = true;
+    startX = e.clientX; startY = e.clientY;
+    startL = vpEl.scrollLeft; startT = vpEl.scrollTop;
+    vpEl.classList.add('panning');
+    e.preventDefault();
+  });
+  window.addEventListener('mousemove', e => {
+    if (!panning) return;
+    vpEl.scrollLeft = startL - (e.clientX - startX);
+    vpEl.scrollTop  = startT - (e.clientY - startY);
+  });
+  window.addEventListener('mouseup', () => { panning = false; vpEl.classList.remove('panning'); });
+
+  // Ctrl + kolesce = povečava okoli kazalca miške
+  vpEl.addEventListener('wheel', e => {
+    if (!e.ctrlKey || !document.getElementById('tree')) return;
+    e.preventDefault();
+    const rect = vpEl.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    const cx = (vpEl.scrollLeft + mx) / zoom;   // točka pod kazalcem v koordinatah drevesa
+    const cy = (vpEl.scrollTop  + my) / zoom;
+    zoom = Math.min(ZMAX(), Math.max(ZMIN(), zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+    applyZoom();
+    vpEl.scrollLeft = cx * zoom - mx;
+    vpEl.scrollTop  = cy * zoom - my;
+  }, { passive: false });
+}
+
+/* ============================ Nalaganje datoteke ============================ */
+let fileHandle = null, lastModified = 0, pollTimer = null;
+
+async function loadBuffer(buf, name) {
+  try {
+    const rows = await readWorkbook(buf);
+    // naslov drevesa = ime datoteke brez končnice; enak naslov dobi tudi zavihek,
+    // zato brskalnik ponudi isto ime pri »Shrani kot PDF«
+    treeTitle = name.replace(/\.[^.]+$/, '');
+    document.title = treeTitle;
+    render(buildModel(rows));
+    document.getElementById('filename').textContent = name + '  (osveženo ' + new Date().toLocaleTimeString('sl-SI') + ')';
+  } catch (e) {
+    const wEl = document.getElementById('warnings');
+    wEl.style.display = 'block';
+    wEl.textContent = '⚠ Napaka pri branju: ' + e.message;
+  }
+}
+
+async function loadFromHandle() {
+  const f = await fileHandle.getFile();
+  lastModified = f.lastModified;
+  await loadBuffer(await f.arrayBuffer(), f.name);
+}
+
+document.getElementById('btnOpen').onclick = async () => {
+  if (window.showOpenFilePicker) {
+    try {
+      [fileHandle] = await window.showOpenFilePicker({
+        types: [{ description: 'Excel datoteka', accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] } }]
+      });
+    } catch { return; } // preklicano
+    await loadFromHandle();
+    clearInterval(pollTimer);        // samodejno osveži ob spremembi datoteke
+    pollTimer = setInterval(async () => {
+      try {
+        const f = await fileHandle.getFile();
+        if (f.lastModified !== lastModified) { lastModified = f.lastModified; await loadBuffer(await f.arrayBuffer(), f.name); }
+      } catch {}
+    }, 2000);
+  } else {
+    document.getElementById('fileInput').click();
+  }
+};
+document.getElementById('fileInput').onchange = async e => {
+  const f = e.target.files[0];
+  if (f) await loadBuffer(await f.arrayBuffer(), f.name);
+};
+
+const vp = document.getElementById('viewport');
+vp.addEventListener('dragover', e => { e.preventDefault(); const dz = document.getElementById('dropzone'); if (dz) dz.classList.add('drag'); });
+vp.addEventListener('dragleave', () => { const dz = document.getElementById('dropzone'); if (dz) dz.classList.remove('drag'); });
+vp.addEventListener('drop', async e => {
+  e.preventDefault();
+  const f = e.dataTransfer.files[0];
+  if (f) await loadBuffer(await f.arrayBuffer(), f.name);
+});
+</script>
+</body>
+</html>

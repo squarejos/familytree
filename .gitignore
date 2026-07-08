@@ -1,0 +1,7 @@
+# Excelove/LibreOffice zaklenjene datoteke
+~$*
+.~lock.*#
+
+# delovne datoteke, ki ne sodijo na splet
+/_harness.html
+/_ping.html

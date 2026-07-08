@@ -37,10 +37,10 @@ source in one sitting.
 
 ## Getting started
 
-1. On the landing page, click **Download and open the sample file**. It saves the
-   spreadsheet to your computer *and* draws it immediately, so you can see what the
-   columns do before you type anything.
+1. On the landing page, click **Open the sample file** to see a real tree at once
+   (45 people, 6 generations), or **Download** to keep a copy of that spreadsheet.
 2. For your own tree, grab the **blank template** at the bottom of the page.
+   You can also drag your `.xlsx` straight onto the drop area in the middle of the page.
 3. Fill in the **Data** sheet (the workbook has an *Instructions* sheet too):
 
    | Column | What goes in it |
@@ -50,7 +50,7 @@ source in one sitting.
    | `Related to` | Pick from the drop-down list |
    | `Birth date`, `Death date` | Any of `1950`, `3.1950`, `1.1.1950`. Leave empty if unknown |
    | `Place`, `Notes` | Notes show up when you hover over a person |
-   | `Generation (auto)` | Computed for you — **do not type in it** |
+   | `Generation (auto generated)` | Computed for you — **do not type in it** |
 
 4. Click **Open Excel file** and pick your file.
 5. **Print / PDF** saves the tree. The PDF is named after your spreadsheet.
@@ -84,10 +84,10 @@ Ideas, bug reports, corrections to the Slovenian or the English — all welcome.
 | Path | What it is |
 |---|---|
 | `docs/index.html` | the whole thing: viewer, `.xlsx` reader, both languages, no dependencies |
-| `docs/Blank template.xlsx` | blank template, English structure |
-| `docs/Sample file.xlsx` | filled-in example, English (26 people, 5 generations) |
-| `docs/Prazna predloga.xlsx` | blank template, Slovenian structure |
-| `docs/Testni primer.xlsx` | filled-in example, Slovenian |
+| `docs/Family-tree_Data.xlsx` | blank template, English structure |
+| `docs/Family-tree_Example-data.xlsx` | filled-in example, English (45 people, 6 generations) |
+| `docs/Druzinsko-drevo_Podatki.xlsx` | blank template, Slovenian structure |
+| `docs/Druzinsko-drevo_Primer-podatki.xlsx` | filled-in example, Slovenian |
 
 There is a separate workbook per language because the **structure** is
 language-dependent, not just the labels: sheet names (`Data`/`Names`/`Instructions`
@@ -110,6 +110,11 @@ repository but returns 404 on the site.
 - A child entered under a *partner* (say, under their mother, who is a `partner of` row)
   is automatically linked back to the bloodline. `Vid Novak` in the sample file exercises this.
 - The data sheet is found by the name `Data` **or** `Podatki`.
+- Files are stored under ASCII paths, but the `download` attribute carries the accented
+  name (`Družinsko-drevo_Podatki.xlsx`), so the user saves the pretty name while the URL
+  stays free of characters a server might mishandle.
+- The sample tree is sized so it renders at roughly **16:9** — it fills a typical screen
+  without scrolling. If you add people to it, re-check the ratio.
 - The workbooks are built by **editing the XML directly**, not with openpyxl. Opening and
   saving one in LibreOffice Calc can rewrite it (conditional formatting, the text format on
   the date columns, the drop-down list). Use MS Excel to edit.

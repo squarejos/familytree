@@ -12,21 +12,24 @@
     background: #e9e7e2;
     display: flex; flex-direction: column;
   }
-  #toolbar {
+  #toolbar, #footer {
     display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-    padding: 10px 14px; background: #ffffff; border-bottom: 1px solid #d5d2cb;
+    padding: 10px 14px; background: #ffffff;
   }
-  #toolbar button, #toolbar a.dl {
+  #toolbar { border-bottom: 1px solid #d5d2cb; }
+  #footer  { border-top: 1px solid #d5d2cb; justify-content: center; }
+  button, a.btn {
     font: inherit; font-size: 13px; padding: 6px 12px; cursor: pointer; text-decoration: none;
     border: 1px solid #b9b5ac; border-radius: 6px; background: #f6f5f2; color: #333;
+    text-align: center; white-space: nowrap;
   }
-  #toolbar button:hover, #toolbar a.dl:hover { background: #ecebe6; }
-  #toolbar button.primary { background: #4E81BD; border-color: #3d689a; color: #fff; }
-  #toolbar button.primary:hover { background: #40699b; }
+  button:hover, a.btn:hover { background: #ecebe6; }
+  button.primary, a.btn.primary { background: #4E81BD; border-color: #3d689a; color: #fff; }
+  button.primary:hover, a.btn.primary:hover { background: #40699b; }
   #btnLang { font-weight: 600; letter-spacing: .03em; }
   #filename { font-size: 13px; color: #555; }
   #zoomctl { margin-left: auto; display: flex; align-items: center; gap: 6px; }
-  #zoomlabel { font-size: 12px; color: #666; min-width: 42px; text-align: center; }
+  #zoomlabel { font-size: 12px; color: #666; min-width: 44px; text-align: center; }
   #warnings {
     display: none; padding: 8px 14px; background: #fdf3d7; border-bottom: 1px solid #e5d69a;
     color: #7a5d00; font-size: 12.5px; white-space: pre-line;
@@ -35,15 +38,27 @@
   #viewport.pannable { cursor: grab; }
   #viewport.panning { cursor: grabbing; user-select: none; }
   #dropzone {
-    height: 100%; display: flex; flex-direction: column; align-items: center;
-    justify-content: center; gap: 14px; color: #666; text-align: center; padding: 20px;
+    min-height: 100%; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 14px; color: #666; text-align: center; padding: 24px 20px;
   }
   #dropzone h1 { font-size: 26px; font-weight: 600; color: #444; }
   #dropzone p { font-size: 14px; max-width: 480px; line-height: 1.5; }
   #dropzone.drag { outline: 3px dashed #4E81BD; outline-offset: -14px; background: #eef3fa; }
+  #dzSample { margin-top: 8px; font-size: 15px; padding: 11px 22px; }
+  #dzSampleNote { font-size: 12px; color: #888; margin-top: -6px; }
   svg { display: block; }
+
+  /* ozek zaslon (telefon): vse v en stolpec, gumbi čez celo širino */
+  @media (max-width: 640px) {
+    #toolbar, #footer { flex-direction: column; align-items: stretch; gap: 8px; }
+    #zoomctl { margin-left: 0; flex-wrap: wrap; justify-content: center; }
+    #zoomctl button { flex: 1 1 auto; }
+    #filename { text-align: center; }
+    button, a.btn { white-space: normal; }
+  }
+
   @media print {
-    #toolbar, #warnings { display: none !important; }
+    #toolbar, #footer, #warnings { display: none !important; }
     body { background: #fff; }
     #viewport { overflow: visible; }
     svg { width: 100% !important; height: auto !important; }
@@ -54,9 +69,6 @@
 
 <div id="toolbar">
   <button class="primary" id="btnOpen"></button>
-  <a class="dl" id="dlTemplate" href="Druzinsko_drevo_predloga.xlsx" download></a>
-  <a class="dl" id="dlExample" href="Testni%20primer.xlsx" download></a>
-  <a class="dl" id="dlPage" href="index.html"></a>
   <span id="filename"></span>
   <div id="zoomctl">
     <button id="btnLang"></button>
@@ -64,7 +76,6 @@
     <span id="zoomlabel">0 %</span>
     <button id="btnZoomIn">+</button>
     <button id="btnFit"></button>
-    <button id="btnPrint"></button>
   </div>
 </div>
 <div id="warnings"></div>
@@ -75,7 +86,14 @@
     <p id="dzP2"></p>
     <p id="dzP3"></p>
     <p id="dzP4"></p>
+    <button class="primary" id="dzSample"></button>
+    <p id="dzSampleNote"></p>
   </div>
+</div>
+<div id="footer">
+  <a class="btn" id="dlTemplate" download></a>
+  <a class="btn" id="dlPage" href="index.html"></a>
+  <button id="btnPrint"></button>
 </div>
 <input type="file" id="fileInput" accept=".xlsx" style="display:none">
 
@@ -89,8 +107,11 @@ const I18N = {
     appTitle: 'Družinsko drevo',
     langBtn: 'English',
     open: '📂 Odpri Excel datoteko',
+    fileTemplate: 'Prazna predloga.xlsx',
+    fileSample: 'Testni primer.xlsx',
     dlTemplate: '⬇ Prazna predloga (.xlsx)',
-    dlExample: '⬇ Testni primer (.xlsx)',
+    dzSample: '⬇ Prenesi in odpri testni primer',
+    dzSampleNote: 'Datoteka se shrani na tvoj računalnik in se hkrati nariše tukaj.',
     dlPage: '⬇ Ta stran (.html)',
     dlPageFile: 'druzinsko-drevo.html',
     noFile: 'ni izbrane datoteke',
@@ -100,7 +121,7 @@ const I18N = {
     partner: 'Partner',
     gen: 'Gen.',
     dzP1: 'Klikni <b>»Odpri Excel datoteko«</b> in izberi svojo <b>.xlsx</b> datoteko (ali jo povleci sem).<br>' +
-          'Če šele začenjaš, si prenesi <b>prazno predlogo</b> ali <b>testni primer</b> zgoraj.',
+          'Če šele začenjaš, si na dnu strani prenesi <b>prazno predlogo</b>.',
     dzP2: '<b>Tvoji podatki ne gredo nikamor.</b> Datoteka se prebere in nariše v tvojem brskalniku – nič se ne pošlje na splet. ' +
           'Stran lahko preneseš in jo uporabljaš brez internetne povezave.',
     dzP3: 'Drevo se nariše iz lista »Podatki«. <b>Naslov drevesa je ime datoteke</b> – tako se imenuje tudi shranjeni PDF. ' +
@@ -108,7 +129,7 @@ const I18N = {
     dzP4: 'Po drevesu se premikaš z <b>vlečenjem z miško</b> (drži levi gumb in povleci), povečuješ pa s <b>Ctrl + kolescem</b> ali z gumboma −/+.',
     errNotZip: 'Datoteka ni veljavna .xlsx (ZIP) datoteka.',
     errNoSheet: 'V datoteki ni najdenega delovnega lista.',
-    errNoPeople: 'List »Podatki« ne vsebuje nobene osebe.',
+    errNoPeople: 'Podatkovni list ne vsebuje nobene osebe.',
     errRead: 'Napaka pri branju: ',
     warnNoHeader: 'Glave tabele ni bilo mogoče prebrati – uporabljena je privzeta postavitev stolpcev A–H.',
     warnMissingCol: k => `V glavi tabele ni stolpca za »${k}« – polje ostane prazno.`,
@@ -122,8 +143,11 @@ const I18N = {
     appTitle: 'Family tree',
     langBtn: 'Slovenščina',
     open: '📂 Open Excel file',
+    fileTemplate: 'Blank template.xlsx',
+    fileSample: 'Sample file.xlsx',
     dlTemplate: '⬇ Blank template (.xlsx)',
-    dlExample: '⬇ Sample file (.xlsx)',
+    dzSample: '⬇ Download and open the sample file',
+    dzSampleNote: 'The file is saved to your computer and drawn here at the same time.',
     dlPage: '⬇ This page (.html)',
     dlPageFile: 'family-tree.html',
     noFile: 'no file selected',
@@ -133,15 +157,15 @@ const I18N = {
     partner: 'Partner',
     gen: 'Gen.',
     dzP1: 'Click <b>“Open Excel file”</b> and pick your <b>.xlsx</b> file (or drag it here).<br>' +
-          'Just starting out? Download the <b>blank template</b> or the <b>sample file</b> above.',
+          'Just starting out? Grab the <b>blank template</b> at the bottom of the page.',
     dzP2: '<b>Your data goes nowhere.</b> The file is read and drawn inside your browser – nothing is uploaded. ' +
           'You can download this page and use it without an internet connection.',
-    dzP3: 'The tree is drawn from the sheet named “Podatki”. <b>The tree title is the file name</b> – the saved PDF gets the same name. ' +
+    dzP3: 'The tree is drawn from the “Data” sheet. <b>The tree title is the file name</b> – the saved PDF gets the same name. ' +
           'Edit and save the file in Excel and the view refreshes automatically (Chrome/Edge); in other browsers, open the file again.',
     dzP4: 'Pan by <b>dragging with the mouse</b> (hold the left button), zoom with <b>Ctrl + wheel</b> or the −/+ buttons.',
     errNotZip: 'This is not a valid .xlsx (ZIP) file.',
     errNoSheet: 'No worksheet found in the file.',
-    errNoPeople: 'The “Podatki” sheet contains no people.',
+    errNoPeople: 'The data sheet contains no people.',
     errRead: 'Could not read the file: ',
     warnNoHeader: 'Could not read the table header – falling back to the default column layout A–H.',
     warnMissingCol: k => `No column for “${k}” in the table header – the field stays empty.`,
@@ -260,13 +284,15 @@ async function readWorkbook(buf) {
     if (!t.startsWith('xl/')) t = 'xl/' + t;
     relMap[r.getAttribute('Id')] = t;
   }
+  // podatkovni list: »Podatki« (sl) ali »Data« (en); sicer prvi list v zvezku
   let target = null, first = null;
   for (const s of wbXml.getElementsByTagName('sheet')) {
     const rid = s.getAttribute('r:id') || s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
     const path = relMap[rid];
     if (!path) continue;
     if (!first) first = path;
-    if (s.getAttribute('name').toLowerCase().startsWith('podatki')) { target = path; break; }
+    const nm = s.getAttribute('name').toLowerCase();
+    if (nm.startsWith('podatki') || nm.startsWith('data')) { target = path; break; }
   }
   target = target || first;
   if (!target) throw new Error(T('errNoSheet'));
@@ -644,16 +670,22 @@ function applyLang() {
   document.getElementById('btnLang').textContent   = T('langBtn');
   document.getElementById('btnFit').textContent    = T('fit');
   document.getElementById('btnPrint').textContent  = T('print');
-  document.getElementById('dlTemplate').textContent = T('dlTemplate');
-  document.getElementById('dlExample').textContent  = T('dlExample');
+
+  const dt = document.getElementById('dlTemplate');   // predloga v jeziku vmesnika
+  dt.textContent = T('dlTemplate');
+  dt.setAttribute('href', encodeURIComponent(T('fileTemplate')));
+  dt.setAttribute('download', T('fileTemplate'));
+
   const dp = document.getElementById('dlPage');
   dp.textContent = T('dlPage');
   dp.setAttribute('download', T('dlPageFile'));
 
-  const dz = document.getElementById('dropzone');
+  const dz = document.getElementById('dropzone');     // vstopna stran; po izrisu je ni več
   if (dz) {
     document.getElementById('dzTitle').textContent = T('appTitle');
     for (const k of ['dzP1', 'dzP2', 'dzP3', 'dzP4']) document.getElementById(k).innerHTML = T(k);
+    document.getElementById('dzSample').textContent = T('dzSample');
+    document.getElementById('dzSampleNote').textContent = T('dzSampleNote');
   }
 
   if (lastRows) {
@@ -668,6 +700,35 @@ document.getElementById('btnLang').onclick = () => {
   lang = (lang === 'sl') ? 'en' : 'sl';
   try { localStorage.setItem('drevo-lang', lang); } catch {}
   applyLang();
+};
+
+/* ===================== Testni primer: prenesi IN odpri ===================== */
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+function saveBlob(buf, name) {
+  const url = URL.createObjectURL(new Blob([buf], { type: XLSX_MIME }));
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+document.getElementById('dzSample').onclick = async () => {
+  const name = T('fileSample');
+  const btn = document.getElementById('dzSample');
+  btn.disabled = true;
+  try {
+    const res = await fetch(encodeURIComponent(name));
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const buf = await res.arrayBuffer();
+    saveBlob(buf.slice(0), name);   // kopija: loadBuffer bere isti ArrayBuffer
+    await loadBuffer(buf, name);    // in ga hkrati nariše
+  } catch (e) {
+    const wEl = document.getElementById('warnings');
+    wEl.style.display = 'block';
+    wEl.textContent = '⚠ ' + T('errRead') + e.message;
+    btn.disabled = false;
+  }
 };
 
 /* ============================ Premikanje z miško (pan) ============================ */

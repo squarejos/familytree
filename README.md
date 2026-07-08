@@ -6,14 +6,16 @@ Podatke vpišeš v `.xlsx`, spletna stran ti iz njih nariše drevo in ga lahko s
 **Spletna stran:** https://squarejos.github.io/familytree/
 
 Stran je dvojezična – gumb **English / Slovenščina** v orodni vrstici preklopi jezik.
-Izbira se zapomni. Jezik podatkov v Excelu se s tem ne spremeni.
+Izbira se zapomni. S preklopom se zamenja tudi to, **katero predlogo in kateri primer**
+ponudita gumba za prenos.
 
 ---
 
 ## Kako se uporablja
 
-1. S strani prenesi **prazno predlogo** `Druzinsko_drevo_predloga.xlsx`
-   (ali **testni primer**, če hočeš najprej videti, kako izgleda).
+1. Na vstopni strani klikni **Prenesi in odpri testni primer** – datoteka se shrani
+   na računalnik in se hkrati nariše. Za lasten vnos prenesi **prazno predlogo**
+   z dna strani. Dobiš tisto različico, ki ustreza izbranemu jeziku.
 2. Izpolni list **Podatki** (navodila so na listu *Navodila* v isti datoteki):
    - `Ime`, `Priimek`
    - `Vloga` – `otrok od` ali `partner od` (prvi prednik pusti prazno)
@@ -33,16 +35,24 @@ Datoteka se prebere in nariše **v tvojem brskalniku**. Nič se ne naloži na st
 Stran lahko preneseš (gumb *Ta stran (.html)*) in jo uporabljaš brez internetne povezave –
 je ena sama datoteka brez zunanjih knjižnic.
 
-> Prenesena stran deluje samostojno, gumba za prenos predloge in primera pa v njej
-> ne delujeta – kažeta na relativni poti, ki ju na disku ni. Predlogo si prenesi posebej.
+> Prenesena stran deluje samostojno, gumba za prenos predloge in za testni primer pa
+> v njej ne delujeta – kažeta na relativni poti, ki ju na disku ni. Predlogo si prenesi posebej.
 
 ## Vsebina repozitorija
 
 | Pot | Kaj je |
 |---|---|
 | `docs/index.html` | spletna stran = celoten pregledovalnik (bere `.xlsx` sam, brez knjižnic) |
-| `docs/Druzinsko_drevo_predloga.xlsx` | prazna predloga za vnos |
-| `docs/Testni primer.xlsx` | izpolnjen primer (26 oseb, 5 generacij) |
+| `docs/Prazna predloga.xlsx` | prazna predloga, slovenska struktura |
+| `docs/Testni primer.xlsx` | izpolnjen primer, slovenski (26 oseb, 5 generacij) |
+| `docs/Blank template.xlsx` | prazna predloga, angleška struktura |
+| `docs/Sample file.xlsx` | izpolnjen primer, angleški |
+
+Za vsak jezik obstaja svoj par datotek, ker je jezikovno odvisna **struktura zvezka**,
+ne samo besedilo: imena listov (`Podatki`/`Imena`/`Navodila` proti `Data`/`Names`/`Instructions`),
+glave stolpcev, spustni seznam vlog (`otrok od`/`partner od` proti `child of`/`partner of`),
+formula za generacijo in pravila pogojnega oblikovanja. Ime datoteke postane naslov drevesa
+in ime shranjenega PDF-ja, zato je tudi to prevedeno.
 
 Stran gostuje GitHub Pages iz mape `docs/`. Vse, kar mora biti dostopno na spletu,
 mora ležati v `docs/` – karkoli zunaj te mape je v repozitoriju, na strani pa vrne 404.
@@ -62,3 +72,7 @@ mora ležati v `docs/` – karkoli zunaj te mape je v repozitoriju, na strani pa
   (`Name`, `Surname`, `Role`, `Birth date`, …) in angleški vlogi `child of` / `partner of`.
 - Otrok, vpisan pod partnerja (npr. »otrok od« matere, ki je vpisana kot partnerka),
   se samodejno poveže na krvno linijo. V testnem primeru to preizkuša *Vid Novak*.
+
+- Pregledovalnik prepozna podatkovni list po imenu `Podatki` **ali** `Data`.
+- Gumbi za prenos in tiskanje so v nogi strani, gumb za testni primer na vstopni strani.
+  Pod 640 px se orodna vrstica in noga preložita v en stolpec (telefon).

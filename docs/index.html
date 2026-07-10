@@ -73,13 +73,55 @@
     button, a.btn { white-space: normal; }
   }
 
+  /* ===== okno z nastavitvami tiskanja ===== */
+  #printDlg {
+    display: none; position: fixed; inset: 0; z-index: 50; padding: 16px;
+    background: rgba(0, 0, 0, .35); align-items: center; justify-content: center;
+  }
+  #printDlg.open { display: flex; }
+  #printBox {
+    background: #fff; border-radius: 10px; padding: 18px 20px;
+    width: 100%; max-width: 430px; font-size: 13.5px; color: #333;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, .25);
+  }
+  #printBox h2 { font-size: 17px; font-weight: 600; margin-bottom: 14px; }
+  #printBox fieldset { border: 0; margin-bottom: 14px; }
+  #printBox legend { font-weight: 600; font-size: 12.5px; color: #666; margin-bottom: 6px; }
+  #printBox label { display: flex; align-items: center; gap: 7px; margin: 4px 0; cursor: pointer; }
+  #nameRange { width: 100%; margin: 4px 0; }
+  #nameVal { font-weight: 600; }
+  #tileOpts { margin: 6px 0 0 23px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  #tileOpts.off { opacity: .4; pointer-events: none; }
+  #tileOpts label { margin: 0; }
+  #pInfo {
+    border-top: 1px solid #e2e0da; border-bottom: 1px solid #e2e0da;
+    padding: 10px 0; margin: 14px 0; line-height: 1.55;
+  }
+  #pWarn { color: #a05a00; }
+  #pWarn:empty { display: none; }
+  #pBtns { display: flex; gap: 8px; justify-content: flex-end; }
+
+  /* ===== tiskanje: strani se sestavijo šele ob kliku na »Tiskaj« ===== */
+  #printArea { display: none; }
+  .pgpage   { position: relative; overflow: hidden; background: #fff; }
+  .pgcontent { position: absolute; overflow: hidden; }
+  .pgcontent svg { display: block; }
+  /* obroba ene pole: leži znotraj strani, da je tiskalnik ne odreže */
+  .pframe { position: absolute; inset: 0; box-sizing: border-box;
+            border: .2mm solid #e0ded8; }
+  /* cut = tod odreži prekrivni pas; barvo črte podeduje border prek currentcolor */
+  .cut { position: absolute; color: #6b6864; }
+  .plabel { position: absolute; right: 1.5mm; bottom: 1.2mm; font: 600 3mm/1 monospace; color: #aaa; }
+
   @media print {
-    #toolbar, #footer, #warnings { display: none !important; }
-    body { background: #fff; }
-    #viewport { overflow: visible; }
-    svg { width: 100% !important; height: auto !important; }
+    body { background: #fff; display: block; }
+    body > *:not(#printArea) { display: none !important; }
+    #printArea { display: block !important; }
+    .pgpage { break-after: page; }
+    .pgpage:last-child { break-after: auto; }
   }
 </style>
+<style id="pageRule"></style>
 </head>
 <body>
 
@@ -120,6 +162,43 @@
 </div>
 <input type="file" id="fileInput" accept=".xlsx" style="display:none">
 
+<div id="printDlg" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+  <div id="printBox">
+    <h2 id="pTitle"></h2>
+
+    <fieldset>
+      <legend id="pNameLeg"></legend>
+      <input type="range" id="nameRange" min="1.8" max="4" step="0.1" value="2.5">
+      <div id="nameVal"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend id="pOutLeg"></legend>
+      <label><input type="radio" name="pmode" value="single"><span id="pSingleTxt"></span></label>
+      <label><input type="radio" name="pmode" value="tiles" checked><span id="pTilesTxt"></span></label>
+      <div id="tileOpts">
+        <select id="pPaper"><option value="A4">A4</option><option value="A3">A3</option></select>
+        <label><input type="radio" name="porient" value="landscape" checked><span id="pLandTxt"></span></label>
+        <label><input type="radio" name="porient" value="portrait"><span id="pPortTxt"></span></label>
+      </div>
+    </fieldset>
+
+    <div id="pInfo">
+      <div id="pSize"></div>
+      <div id="pSheets"></div>
+      <div id="pWarn"></div>
+    </div>
+
+    <div id="pBtns">
+      <button id="pCancel"></button>
+      <button id="pSvg"></button>
+      <button class="primary" id="pPrint"></button>
+    </div>
+  </div>
+</div>
+
+<div id="printArea"></div>
+
 <script>
 'use strict';
 
@@ -136,8 +215,8 @@ const I18N = {
     fileSampleUrl: 'Druzinsko-drevo_Primer-podatki.xlsx',
     fileSampleName: 'Družinsko-drevo_Primer-podatki.xlsx',
     dlTemplate: '⬇ Prazna predloga (.xlsx)',
-    dzOpen: 'Odpri testni primer',
-    dzDownload: '⬇ Prenesi',
+    dzOpen: 'Odpri primer',
+    dzDownload: '⬇ Prenesi primer .xlsx',
     dzDrop: 'Povleci svojo .xlsx datoteko sem',
     dzDropSub: 'ali klikni za izbiro datoteke',
     dlPage: '⬇ Ta stran (.html)',
@@ -147,9 +226,28 @@ const I18N = {
     noFile: 'ni izbrane datoteke',
     refreshed: 'osveženo',
     fit: 'Prilagodi širini',
-    print: '🖨 Natisni / PDF',
+    print: '🖨 Tiskaj / Shrani kot PDF',
     partner: 'Partner',
     gen: 'Gen.',
+    pTitle: 'Tiskanje',
+    pNameLeg: 'Velikost imen',
+    pNameVal: v => `${v.toFixed(1)} mm`,
+    pOutLeg: 'Izhod',
+    pSingle: 'Ena pola',
+    pTiles: 'Razrez na liste',
+    pLand: 'ležeče',
+    pPort: 'pokončno',
+    pSize: (w, h) => `Drevo bo veliko ${w} × ${h} mm.`,
+    pSheets: (n, c, r) => `Potrebnih ${n} listov (${c} × ${r}). ` +
+                          `Odrežite bele robove in <b>vsako črtkano črto</b> — po njej gre rez. ` +
+                          `Odrezani list nato položite na soseda, da se izris ujame ` +
+                          `(${OVERLAP} mm prekrivanja). Prvi list je brez črt.`,
+    pSingleInfo: 'Ena stran v natančni velikosti. Izris je vektorski, torej ostane oster pri vsaki velikosti.',
+    pWarnRoll: m => `⚠ Krajša stranica presega ${m} mm, kar je širše od običajne role na plotterju. ` +
+                    `Zmanjšaj imena ali izberi razrez na liste.`,
+    pCancel: 'Prekliči',
+    pSvg: 'Izvozi SVG',
+    pDoPrint: 'Tiskaj / Shrani kot PDF',
     dzP1: 'Klikni <b>»Odpri Excel datoteko«</b> in izberi svojo <b>.xlsx</b> datoteko (ali jo povleci sem).<br>' +
           'Če šele začenjaš, odpri <b>testni primer</b> spodaj ali si z dna strani prenesi <b>prazno predlogo</b>.',
     dzP2: '<b>Tvoji podatki ne gredo nikamor.</b> Datoteka se prebere in nariše v tvojem brskalniku – nič se ne pošlje na splet. ' +
@@ -178,8 +276,8 @@ const I18N = {
     fileSampleUrl: 'Family-tree_Example-data.xlsx',
     fileSampleName: 'Family-tree_Example-data.xlsx',
     dlTemplate: '⬇ Blank template (.xlsx)',
-    dzOpen: 'Open the sample file',
-    dzDownload: '⬇ Download',
+    dzOpen: 'Open example',
+    dzDownload: '⬇ Download example .xls',
     dzDrop: 'Drop your .xlsx file here',
     dzDropSub: 'or click to choose a file',
     dlPage: '⬇ This page (.html)',
@@ -189,9 +287,28 @@ const I18N = {
     noFile: 'no file selected',
     refreshed: 'refreshed',
     fit: 'Fit to width',
-    print: '🖨 Print / PDF',
+    print: '🖨 Print / Save as PDF',
     partner: 'Partner',
     gen: 'Gen.',
+    pTitle: 'Print',
+    pNameLeg: 'Name size',
+    pNameVal: v => `${v.toFixed(1)} mm`,
+    pOutLeg: 'Output',
+    pSingle: 'Single sheet',
+    pTiles: 'Split across sheets',
+    pLand: 'landscape',
+    pPort: 'portrait',
+    pSize: (w, h) => `The tree will measure ${w} × ${h} mm.`,
+    pSheets: (n, c, r) => `${n} sheets needed (${c} × ${r}). ` +
+                          `Trim the white margins and <b>every dashed line</b> — each one is a cut. ` +
+                          `Then lay the trimmed sheet over its neighbour so the drawing lines up ` +
+                          `(${OVERLAP} mm overlap). The first sheet has no dashed lines.`,
+    pSingleInfo: 'One page at its exact size. The drawing is vector, so it stays sharp at any size.',
+    pWarnRoll: m => `⚠ The shorter side exceeds ${m} mm, wider than a typical plotter roll. ` +
+                    `Reduce the name size or split across sheets.`,
+    pCancel: 'Cancel',
+    pSvg: 'Export SVG',
+    pDoPrint: 'Print / Save as PDF',
     dzP1: 'Click <b>“Open Excel file”</b> and pick your <b>.xlsx</b> file (or drag it here).<br>' +
           'Just starting out? Open the <b>sample file</b> below, or grab the <b>blank template</b> at the bottom.',
     dzP2: '<b>Your data goes nowhere.</b> The file is read and drawn inside your browser – nothing is uploaded. ' +
@@ -657,10 +774,11 @@ function render(model) {
     });
   }
 
+  // isti izris uporabita zaslon in tiskanje, zato ga shranimo posebej
+  treeInner = `<rect x="0" y="0" width="${totalW}" height="${totalH}" fill="#faf9f5"/>${svg}`;
   document.getElementById('viewport').innerHTML =
     `<svg id="tree" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalW} ${totalH}"
-       width="${totalW}" height="${totalH}" style="background:#faf9f5">
-       <rect x="0" y="0" width="${totalW}" height="${totalH}" fill="#faf9f5"/>${svg}</svg>`;
+       width="${totalW}" height="${totalH}" style="background:#faf9f5">${treeInner}</svg>`;
   baseW = totalW; baseH = totalH;
   fitWidth();                                      // ob nalaganju vedno prilagodi širini okna
 
@@ -672,7 +790,7 @@ function render(model) {
 /* ============================ Povečava ============================ */
 // zoom 1 = drevo natanko po širini okna (»prilagojeno širini«); oznaka kaže odmik od te
 // osnove, torej 0 % takoj po nalaganju, +/− ob ročnem povečevanju in pomanjševanju.
-let zoom = 1, fitZoom = 1, baseW = 0, baseH = 0;
+let zoom = 1, fitZoom = 1, baseW = 0, baseH = 0, treeInner = '';
 
 function computeFit() {
   const vpW = document.getElementById('viewport').clientWidth - 20;
@@ -697,7 +815,178 @@ const ZMIN = () => fitZoom * 0.2, ZMAX = () => Math.max(3, fitZoom * 6);
 document.getElementById('btnZoomIn').onclick  = () => { zoom = Math.min(ZMAX(), zoom * 1.2); applyZoom(); };
 document.getElementById('btnZoomOut').onclick = () => { zoom = Math.max(ZMIN(), zoom / 1.2); applyZoom(); };
 document.getElementById('btnFit').onclick = fitWidth;
-document.getElementById('btnPrint').onclick = () => window.print();
+
+/* ============================ Tiskanje ============================
+   Vse izhaja iz enega števila: koliko milimetrov papirja pripade eni enoti
+   drevesa. Uporabnik ga izbere posredno, prek velikosti natisnjenih imen.
+   Isto merilo da isti rezultat pri eni poli in pri razrezu na liste. */
+
+const NAME_PX = 12;                       // velikost imena v koordinatah drevesa (fs v personBox)
+const PAPER = { A4: [210, 297], A3: [297, 420] };   // [krajša, daljša] stranica v mm
+const PAGE_MARGIN = 8;                    // rob, ki ga domači tiskalniki ne dosežejo
+const OVERLAP = 10;                       // prekrivanje sosednjih listov pri razrezu
+const ROLL_MAX = 1067;                    // najširša običajna rola na plotterju
+
+const opts = { nameMM: 2.5, mode: 'tiles', paper: 'A4', orient: 'landscape' };
+try { Object.assign(opts, JSON.parse(localStorage.getItem('drevo-print') || '{}')); } catch {}
+
+const paperMM = () => {
+  const [a, b] = PAPER[opts.paper];
+  return opts.orient === 'landscape' ? [b, a] : [a, b];
+};
+const scaleMM = () => opts.nameMM / NAME_PX;          // mm na eno enoto drevesa
+const treeMM  = () => [baseW * scaleMM(), baseH * scaleMM()];
+
+function tileGrid() {
+  const [pw, ph] = paperMM();
+  const cw = pw - 2 * PAGE_MARGIN, ch = ph - 2 * PAGE_MARGIN;   // tiskljiva površina
+  const [tw, th] = treeMM();
+  // vsak naslednji list doda (cw - OVERLAP) uporabne širine
+  const cols = tw <= cw ? 1 : Math.ceil((tw - OVERLAP) / (cw - OVERLAP));
+  const rows = th <= ch ? 1 : Math.ceil((th - OVERLAP) / (ch - OVERLAP));
+  return { pw, ph, cw, ch, cols, rows };
+}
+
+const setPageRule = size => {
+  document.getElementById('pageRule').textContent = `@page { size: ${size}; margin: 0 }`;
+};
+const svgTag = (viewBox, wmm, hmm) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}"
+     width="${wmm.toFixed(2)}mm" height="${hmm.toFixed(2)}mm">${treeInner}</svg>`;
+
+// list naredimo las tanjši od @page, sicer zaokroževanje občasno doda prazno stran
+const EPS = 0.05;
+const pageBox = (w, h) => `width:${(w - EPS).toFixed(2)}mm;height:${(h - EPS).toFixed(2)}mm`;
+
+function buildPages() {
+  const area = document.getElementById('printArea');
+  const s = scaleMM(), [tw, th] = treeMM();
+
+  if (opts.mode === 'single') {
+    setPageRule(`${tw.toFixed(2)}mm ${th.toFixed(2)}mm`);
+    // Obroba pove tiskarni, kje je rob pole. Nariše jo samostojen okvir z »border«,
+    // ki leži znotraj strani in ne premakne drevesa (outline bi padel čez rob).
+    area.innerHTML =
+      `<div class="pgpage" style="${pageBox(tw, th)}">
+         <div class="pgcontent" style="left:0;top:0;width:100%;height:100%">
+           ${svgTag(`0 0 ${baseW} ${baseH}`, tw, th)}
+           <div class="pframe"></div>
+         </div>
+       </div>`;
+    return;
+  }
+
+  const g = tileGrid();
+  setPageRule(`${g.pw}mm ${g.ph}mm`);
+  const stepX = g.cw - OVERLAP, stepY = g.ch - OVERLAP;
+  let html = '';
+
+  for (let r = 0; r < g.rows; r++) {
+    for (let c = 0; c < g.cols; c++) {
+      // izsek drevesa, ki pripada tej ploščici (mm -> enote drevesa)
+      const viewBox = `${(c * stepX) / s} ${(r * stepY) / s} ${g.cw / s} ${g.ch / s}`;
+
+      // Vsak stik je označen samo enkrat, na listu, ki mu je treba odrezati prekrivni
+      // pas — torej velja: odreži po vsaki črti, ki jo vidiš. Prvi list (levo zgoraj)
+      // ostane brez črt, ker se mu ne odreže nič razen belih robov.
+      const vline = x =>
+        `<div class="cut" style="left:${x}mm;top:0;height:${g.ch}mm;
+           border-left:.3mm dashed"></div>`;
+      const hline = y =>
+        `<div class="cut" style="left:0;top:${y}mm;width:${g.cw}mm;
+           border-top:.3mm dashed"></div>`;
+
+      let cuts  = '';
+      if (c > 0) cuts  += vline(OVERLAP);                    // levi rob: odreži
+      if (r > 0) cuts  += hline(OVERLAP);                    // zgornji rob: odreži
+
+      html +=
+        `<div class="pgpage" style="${pageBox(g.pw, g.ph)}">
+           <div class="pgcontent" style="left:${PAGE_MARGIN}mm;top:${PAGE_MARGIN}mm;
+                width:${g.cw}mm;height:${g.ch}mm;outline:.2mm solid #e0ded8">
+             ${svgTag(viewBox, g.cw, g.ch)}${cuts}
+             <div class="plabel">${String.fromCharCode(65 + r)}${c + 1}</div>
+           </div>
+         </div>`;
+    }
+  }
+  area.innerHTML = html;
+}
+
+function updateInfo() {
+  const [tw, th] = treeMM();
+  document.getElementById('nameVal').textContent = T('pNameVal', opts.nameMM);
+  document.getElementById('pSize').textContent   = T('pSize', Math.round(tw), Math.round(th));
+
+  const tiles = opts.mode === 'tiles';
+  document.getElementById('tileOpts').classList.toggle('off', !tiles);
+
+  if (tiles) {
+    const g = tileGrid();
+    document.getElementById('pSheets').innerHTML = T('pSheets', g.cols * g.rows, g.cols, g.rows);
+    document.getElementById('pWarn').textContent = '';
+  } else {
+    document.getElementById('pSheets').innerHTML = T('pSingleInfo');
+    // na rolo gre drevo z krajšo stranico prečno; daljša je poljubna
+    document.getElementById('pWarn').textContent =
+      Math.min(tw, th) > ROLL_MAX ? T('pWarnRoll', ROLL_MAX) : '';
+  }
+}
+
+function syncControls() {
+  document.getElementById('nameRange').value = opts.nameMM;
+  document.getElementById('pPaper').value = opts.paper;
+  document.querySelector(`input[name=pmode][value="${opts.mode}"]`).checked = true;
+  document.querySelector(`input[name=porient][value="${opts.orient}"]`).checked = true;
+  updateInfo();
+}
+
+function saveOpts() {
+  try { localStorage.setItem('drevo-print', JSON.stringify(opts)); } catch {}
+}
+
+const closeDlg = () => document.getElementById('printDlg').classList.remove('open');
+
+document.getElementById('btnPrint').onclick = () => {
+  if (!baseW) return;                       // drevo še ni narisano
+  syncControls();
+  document.getElementById('printDlg').classList.add('open');
+};
+
+document.getElementById('nameRange').oninput = e => {
+  opts.nameMM = parseFloat(e.target.value); saveOpts(); updateInfo();
+};
+document.getElementById('pPaper').onchange = e => {
+  opts.paper = e.target.value; saveOpts(); updateInfo();
+};
+for (const el of document.querySelectorAll('input[name=pmode]'))
+  el.onchange = e => { opts.mode = e.target.value; saveOpts(); updateInfo(); };
+for (const el of document.querySelectorAll('input[name=porient]'))
+  el.onchange = e => { opts.orient = e.target.value; saveOpts(); updateInfo(); };
+
+document.getElementById('pCancel').onclick = closeDlg;
+document.getElementById('printDlg').onclick = e => { if (e.target.id === 'printDlg') closeDlg(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDlg(); });
+
+document.getElementById('pPrint').onclick = () => {
+  buildPages();
+  closeDlg();
+  const cleanup = () => {
+    document.getElementById('printArea').innerHTML = '';
+    window.removeEventListener('afterprint', cleanup);
+  };
+  window.addEventListener('afterprint', cleanup);
+  setTimeout(() => window.print(), 60);      // da se strani prej postavijo
+};
+
+document.getElementById('pSvg').onclick = () => {
+  const [tw, th] = treeMM();
+  const doc = `<?xml version="1.0" encoding="UTF-8"?>\n` +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${tw.toFixed(2)}mm" height="${th.toFixed(2)}mm"\n` +
+    `     viewBox="0 0 ${baseW} ${baseH}">${treeInner}</svg>\n`;
+  saveBlob(new TextEncoder().encode(doc),
+           (treeTitle || T('appTitle')) + '.svg', 'image/svg+xml');
+};
 
 /* ============================ Menjava jezika ============================ */
 function applyLang() {
@@ -706,6 +995,14 @@ function applyLang() {
   document.getElementById('btnLang').textContent   = T('langBtn');
   document.getElementById('btnFit').textContent    = T('fit');
   document.getElementById('btnPrint').textContent  = T('print');
+
+  for (const [id, key] of [
+    ['pTitle', 'pTitle'], ['pNameLeg', 'pNameLeg'], ['pOutLeg', 'pOutLeg'],
+    ['pSingleTxt', 'pSingle'], ['pTilesTxt', 'pTiles'],
+    ['pLandTxt', 'pLand'], ['pPortTxt', 'pPort'],
+    ['pCancel', 'pCancel'], ['pSvg', 'pSvg'], ['pPrint', 'pDoPrint']
+  ]) document.getElementById(id).textContent = T(key);
+  if (baseW) updateInfo();                       // besedila pod črto v novem jeziku
 
   const hm = document.getElementById('btnHome');
   hm.textContent = T('home');
@@ -747,8 +1044,8 @@ document.getElementById('btnLang').onclick = () => {
 /* ===================== Testni primer + odlagalno polje ===================== */
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-function saveBlob(buf, name) {
-  const url = URL.createObjectURL(new Blob([buf], { type: XLSX_MIME }));
+function saveBlob(buf, name, mime = XLSX_MIME) {
+  const url = URL.createObjectURL(new Blob([buf], { type: mime }));
   const a = document.createElement('a');
   a.href = url; a.download = name;
   document.body.appendChild(a); a.click(); a.remove();

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="sl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Družinsko drevo</title>
+<title>Family tree</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
@@ -26,7 +26,6 @@
   button:hover, a.btn:hover { background: #ecebe6; }
   button.primary, a.btn.primary { background: #4E81BD; border-color: #3d689a; color: #fff; }
   button.primary:hover, a.btn.primary:hover { background: #40699b; }
-  #btnLang { font-weight: 600; letter-spacing: .03em; }
   #filename { font-size: 13px; color: #555; }
   #zoomctl { margin-left: auto; display: flex; align-items: center; gap: 6px; }
   #zoomlabel { font-size: 12px; color: #666; min-width: 44px; text-align: center; }
@@ -129,7 +128,6 @@
   <button class="primary" id="btnOpen"></button>
   <span id="filename"></span>
   <div id="zoomctl">
-    <button id="btnLang"></button>
     <button id="btnZoomOut">−</button>
     <span id="zoomlabel">0 %</span>
     <button id="btnZoomIn">+</button>
@@ -204,72 +202,9 @@
 
 /* ============================ Jeziki ============================ */
 const I18N = {
-  sl: {
-    htmlLang: 'sl',
-    appTitle: 'Družinsko drevo',
-    langBtn: 'English',
-    open: '📂 Odpri Excel datoteko',
-    // URL brez šumnikov (varna pot na strežniku), ime ob shranjevanju s šumniki
-    fileTemplateUrl: 'Druzinsko-drevo_Podatki.xlsx',
-    fileTemplateName: 'Družinsko-drevo_Podatki.xlsx',
-    fileSampleUrl: 'Druzinsko-drevo_Primer-podatki.xlsx',
-    fileSampleName: 'Družinsko-drevo_Primer-podatki.xlsx',
-    dlTemplate: '⬇ Prazna predloga (.xlsx)',
-    dzOpen: 'Odpri primer',
-    dzDownload: '⬇ Prenesi primer .xlsx',
-    dzDrop: 'Povleci svojo .xlsx datoteko sem',
-    dzDropSub: 'ali klikni za izbiro datoteke',
-    dlPage: '⬇ Ta stran (.html)',
-    dlPageFile: 'Družinsko-drevo_Izris.html',
-    home: '🏠',
-    homeTitle: 'Osveži stran',
-    noFile: 'ni izbrane datoteke',
-    refreshed: 'osveženo',
-    fit: 'Prilagodi širini',
-    print: '🖨 Tiskaj / Shrani kot PDF',
-    partner: 'Partner',
-    gen: 'Gen.',
-    pTitle: 'Tiskanje',
-    pNameLeg: 'Velikost imen',
-    pNameVal: v => `${v.toFixed(1)} mm`,
-    pOutLeg: 'Izhod',
-    pSingle: 'Ena pola',
-    pTiles: 'Razrez na liste',
-    pLand: 'ležeče',
-    pPort: 'pokončno',
-    pSize: (w, h) => `Drevo bo veliko ${w} × ${h} mm.`,
-    pSheets: (n, c, r) => `Potrebnih ${n} listov (${c} × ${r}). ` +
-                          `Odrežite bele robove in <b>vsako črtkano črto</b> — po njej gre rez. ` +
-                          `Odrezani list nato položite na soseda, da se izris ujame ` +
-                          `(${OVERLAP} mm prekrivanja). Prvi list je brez črt.`,
-    pSingleInfo: 'Ena stran v natančni velikosti. Izris je vektorski, torej ostane oster pri vsaki velikosti.',
-    pWarnRoll: m => `⚠ Krajša stranica presega ${m} mm, kar je širše od običajne role na plotterju. ` +
-                    `Zmanjšaj imena ali izberi razrez na liste.`,
-    pCancel: 'Prekliči',
-    pSvg: 'Izvozi SVG',
-    pDoPrint: 'Tiskaj / Shrani kot PDF',
-    dzP1: 'Klikni <b>»Odpri Excel datoteko«</b> in izberi svojo <b>.xlsx</b> datoteko (ali jo povleci sem).<br>' +
-          'Če šele začenjaš, odpri <b>testni primer</b> spodaj ali si z dna strani prenesi <b>prazno predlogo</b>.',
-    dzP2: '<b>Tvoji podatki ne gredo nikamor.</b> Datoteka se prebere in nariše v tvojem brskalniku – nič se ne pošlje na splet. ' +
-          'Stran lahko preneseš in jo uporabljaš brez internetne povezave.',
-    dzP3: 'Drevo se nariše iz lista »Podatki«. <b>Naslov drevesa je ime datoteke</b> – tako se imenuje tudi shranjeni PDF. ' +
-          'Če datoteko popraviš v Excelu in shraniš, se prikaz samodejno osveži (Chrome/Edge) – v drugih brskalnikih datoteko znova odpri.',
-    dzP4: 'Po drevesu se premikaš z <b>vlečenjem z miško</b> (drži levi gumb in povleci), povečuješ pa s <b>Ctrl + kolescem</b> ali z gumboma −/+.',
-    errNotZip: 'Datoteka ni veljavna .xlsx (ZIP) datoteka.',
-    errNoSheet: 'V datoteki ni najdenega delovnega lista.',
-    errNoPeople: 'Podatkovni list ne vsebuje nobene osebe.',
-    errRead: 'Napaka pri branju: ',
-    warnNoHeader: 'Glave tabele ni bilo mogoče prebrati – uporabljena je privzeta postavitev stolpcev A–H.',
-    warnMissingCol: k => `V glavi tabele ni stolpca za »${k}« – polje ostane prazno.`,
-    warnDupName: (n, c) => `Ime »${n}« ni enolično (${c}× v tabeli) – uporabljena je prva vrstica.`,
-    warnPartner: (r, f, o) => `Vrstica ${r}: partner »${f}« – oseba »${o}« ni najdena; prikazan kot samostojen.`,
-    warnChild: (r, f, o) => `Vrstica ${r}: otrok »${f}« – starš »${o}« ni najden; prikazan kot koren.`,
-    warnNoRoot: 'Ni korena drevesa (osebe brez vloge) – uporabljena je prva oseba.'
-  },
   en: {
     htmlLang: 'en',
     appTitle: 'Family tree',
-    langBtn: 'Slovenščina',
     open: '📂 Open Excel file',
     fileTemplateUrl: 'Family-tree_Data.xlsx',
     fileTemplateName: 'Family-tree_Data.xlsx',
@@ -329,11 +264,7 @@ const I18N = {
   }
 };
 
-let lang = 'sl';
-try {
-  const saved = localStorage.getItem('drevo-lang');
-  lang = saved || (String(navigator.language || '').toLowerCase().startsWith('sl') ? 'sl' : 'en');
-} catch { /* localStorage ni na voljo */ }
+const lang = 'en';   // stran je samo v angleščini
 
 const T = (k, ...a) => {
   const v = I18N[lang][k];
@@ -343,10 +274,11 @@ const T = (k, ...a) => {
 /* ============================ Nastavitve videza ============================ */
 const BOX_W = 138, BOX_H = 52;       // velikost okvirčka osebe
 const PBOX_W = 118, PBOX_H = 44;     // manjši okvirček partnerja (pod osebo)
-const PSTACK_GAP = 4;                // razmik oseba–partner (navpično)
+const PSTACK_GAP = 4;                // razmik oseba–vrsta partnerjev (navpično) – tesno skupaj
+const PARTNER_GAP = 14;              // razmik med partnerji v isti vrsti (vodoravno)
 const H_GAP = 16;                    // razmik med sosednjimi vejami
-const STAG_STEP = 84;                // horizontalni korak šahovsko zamaknjenih listov
-const SUB_GAP = 8;                   // razmik med zgornjo in spodnjo podvrstico
+const STAG_STEP = 84;                // vodoravni korak šahovsko zamaknjenih listov
+const SUB_GAP = 8;                   // navpični razmik med zgornjo in spodnjo podvrstico
 const V_PAD = 10;                    // rob znotraj pasu generacije
 const CONNECT = 30;                  // prostor za povezave med generacijama
 const MARGIN_L = 78, MARGIN_R = 30;  // levi rob (oznake generacij), desni rob
@@ -592,8 +524,7 @@ function buildModel(rows) {
       if (t) t.partners.push(p);
       else { warnings.push(T('warnPartner', p.row, p.full, p.odKoga)); roots.push(p); }
     } else if (isChild(p.vloga)) {
-      let t = resolve(p.odKoga, p);
-      if (t && isPartner(t.vloga)) t = resolve(t.odKoga, t) || t;  // otrok partnerja → poveži na krvno linijo
+      const t = resolve(p.odKoga, p);   // otrok visi pod tistim, ki je zapisan (osebo ali partnerjem)
       if (t) t.children.push(p);
       else { warnings.push(T('warnChild', p.row, p.full, p.odKoga)); roots.push(p); }
     } else {
@@ -622,48 +553,132 @@ function buildModel(rows) {
     if (seen.has(p)) { continue; }
     seen.add(p);
     p.gen = g;
-    for (const pa of p.partners) pa.gen = g;
+    for (const pa of p.partners) {                 // partnerji so v isti generaciji kot oseba
+      pa.gen = g; seen.add(pa);
+      for (const c of pa.children) queue.push([c, g + 1]);   // otroci partnerja so generacija nižje
+    }
     for (const c of p.children) queue.push([c, g + 1]);
   }
   return { roots, people, warnings };
 }
 
 /* ============================ Postavitev (layout) ============================ */
-// višina enote: oseba + pod njo naloženi partnerji
+// višina enote: oseba + (če ima partnerje) ena vrsta partnerjev pod njo
 function unitH(p) {
-  return BOX_H + p.partners.length * (PBOX_H + PSTACK_GAP);
+  return BOX_H + (p.partners.length ? PSTACK_GAP + PBOX_H : 0);
 }
-// razporeditev otrok: šahovsko zamaknjeni (podvrstici 0/1); sosednja lista
-// v različnih podvrsticah se lahko horizontalno prekrivata
-function packChildren(p) {
+
+// ali ima kateri koli partner svoje otroke? če da, dobijo VSI partnerji svoj predal
+// v vrsti (tudi tisti brez otrok), da se kartice ne prekrivajo
+const anyPartnerKids = p => p.partners.some(pa => pa.children.length);
+
+// stolpci pod osebo: najprej lastni otroci osebe, nato partnerji.
+// – če ima kdo od partnerjev otroke: vsak partner dobi svoj predal (brez prekrivanja)
+// – sicer (klasičen par, nihče od partnerjev nima otrok): partnerji se postavijo
+//   sredinsko pod osebo in tu nimajo predala
+function columnsOf(p) {
+  const cols = [];
+  if (p.children.length) cols.push(p);
+  if (anyPartnerKids(p)) for (const pa of p.partners) cols.push(pa);
+  return cols;
+}
+const ownerBoxW = (p, owner) => (owner === p ? BOX_W : PBOX_W);
+
+// list = samostojen okvirček brez otrok in brez partnerjev (širina točno BOX_W)
+const isLeaf = p => !p.children.length && !p.partners.length;
+
+// razporeditev otrok enega starša: šahovsko zamaknjeni listi (podvrstici 0/1) se
+// smejo vodoravno prekrivati; sicer navaden razmik med vejami
+function packChildren(owner) {
   const xs = [];
   let x = 0;
-  p.children.forEach((c, i) => {
+  owner.children.forEach((c, i) => {
     if (i > 0) {
-      const prev = p.children[i - 1];
-      const bothLeaf = !c.children.length && !prev.children.length;
-      if (bothLeaf && c.subRow !== prev.subRow) x -= (BOX_W - STAG_STEP);
+      const prev = owner.children[i - 1];
+      if (isLeaf(c) && isLeaf(prev) && c.subRow !== prev.subRow) x -= (BOX_W - STAG_STEP);
       else x += H_GAP;
     }
     xs.push(x);
     x += subtreeWidth(c);
   });
-  return { xs, width: p.children.length ? x : 0 };
+  return { xs, width: owner.children.length ? x : 0 };
 }
+
 function subtreeWidth(p) {
-  if (p._w) return p._w;
-  return (p._w = Math.max(BOX_W, packChildren(p).width));
+  if (p._w != null) return p._w;
+  const cols = columnsOf(p);
+  let w;
+  if (!cols.length) {
+    // nihče (niti oseba niti kak partner) nima otrok: širina je le glava –
+    // oseba in morebitna vrsta partnerjev (vsi brez otrok), postavljenih sredinsko
+    const nk = p.partners;
+    const rowW = nk.length ? nk.length * PBOX_W + (nk.length - 1) * PARTNER_GAP : 0;
+    w = Math.max(BOX_W, rowW);
+  } else {
+    w = 0;
+    cols.forEach((owner, i) => {
+      if (i > 0) w += PARTNER_GAP;
+      w += Math.max(ownerBoxW(p, owner), packChildren(owner).width);
+    });
+    w = Math.max(w, BOX_W);
+  }
+  return p._w = w;
 }
+
 function placeNode(p, x0) {
   const sw = subtreeWidth(p);
-  const { xs, width: cw } = packChildren(p);
-  p.x = x0 + (sw - BOX_W) / 2;                     // okvirček na sredino svoje veje
-  const cx0 = x0 + (sw - cw) / 2;
-  p.children.forEach((c, i) => placeNode(c, cx0 + xs[i]));
+  const cols = columnsOf(p);
+  p.bx = x0 + (sw - BOX_W) / 2;                     // oseba na sredino svoje veje
+
+  let cx = x0;
+  cols.forEach((owner, i) => {
+    if (i > 0) cx += PARTNER_GAP;
+    const colW = Math.max(ownerBoxW(p, owner), packChildren(owner).width);
+    const { xs, width: cw } = packChildren(owner);
+    const cStart = cx + (colW - cw) / 2;            // otroci sredinsko v svojem stolpcu
+    owner.children.forEach((c, j) => placeNode(c, cStart + xs[j]));
+    if (owner !== p) owner.bx = cx + (colW - PBOX_W) / 2;   // partner nad svojim stolpcem otrok
+    cx += colW;
+  });
+
+  // klasičen par: če noben partner nima otrok, se partnerji postavijo sredinsko pod osebo
+  // (kadar ima kateri partner otroke, so vsi že v predalih zgoraj)
+  if (!anyPartnerKids(p)) {
+    const nk = p.partners;
+    if (nk.length) {
+      const rowW = nk.length * PBOX_W + (nk.length - 1) * PARTNER_GAP;
+      let sx = p.bx + (BOX_W - rowW) / 2;
+      for (const pa of nk) { pa.bx = sx; sx += PBOX_W + PARTNER_GAP; }
+    }
+  }
 }
 
 /* ============================ Risanje (SVG) ============================ */
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+// izmera širine besedila (za odločitev, ali kraj gre v okvirček ali ne)
+let _measureCtx = null;
+function measureW(txt, size) {
+  if (!_measureCtx) _measureCtx = document.createElement('canvas').getContext('2d');
+  _measureCtx.font = `400 ${size}px -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`;
+  return _measureCtx.measureText(txt).width;
+}
+// kraj bivanja razbijemo v dve vrstici SAMO, če je predolg za okvirček; sicer ostane ena vrstica
+function wrapKraj(txt, size, maxW) {
+  if (measureW(txt, size) <= maxW) return [txt];
+  const words = txt.split(/\s+/);
+  if (words.length > 1) {                       // prelom pri presledku, čim bolj uravnoteženo
+    let best = null, bestDiff = Infinity;
+    for (let i = 1; i < words.length; i++) {
+      const a = words.slice(0, i).join(' '), b = words.slice(i).join(' ');
+      const wa = measureW(a, size), wb = measureW(b, size), diff = Math.abs(wa - wb);
+      if (Math.max(wa, wb) <= maxW && diff < bestDiff) { best = [a, b]; bestDiff = diff; }
+    }
+    if (best) return best;
+  }
+  const mid = Math.ceil(txt.length / 2);        // ena predolga beseda: razdeli po znakih
+  return [txt.slice(0, mid), txt.slice(mid)];
+}
 
 function personBox(p, color, small) {
   const w = small ? PBOX_W : BOX_W, h = small ? PBOX_H : BOX_H;
@@ -673,7 +688,9 @@ function personBox(p, color, small) {
   const cx = p.bx + w / 2;
   const lines = [[p.full, fs[0], '600', '#fff']];
   if (life) lines.push([life, fs[1], '400', 'rgba(255,255,255,.9)']);
-  if (p.kraj) lines.push([p.kraj, fs[1], '400', 'rgba(255,255,255,.85)']);
+  if (p.kraj)
+    for (const part of wrapKraj(p.kraj, fs[1], w - 14))
+      lines.push([part, fs[1], '400', 'rgba(255,255,255,.85)']);
   const lh = h / (lines.length + 1);
   let out = `<g>${tip}<rect x="${p.bx}" y="${p.y}" width="${w}" height="${h}" rx="5"
       fill="${color}" stroke="rgba(0,0,0,.25)" stroke-width="1"/>`;
@@ -686,19 +703,19 @@ function personBox(p, color, small) {
 
 function render(model) {
   const { roots, people, warnings } = model;
-  for (const p of people) { p._w = 0; p.subRow = 0; }
-
-  // podvrstici: bratje in sestre izmenično zgoraj/spodaj (šahovsko)
+  for (const p of people) { p._w = null; p.bx = null; p.subRow = 0; }
+  // bratje in sestre izmenično zgoraj/spodaj (šahovnica) – velja za otroke vsakega starša
   for (const p of people) p.children.forEach((c, i) => { c.subRow = i % 2; });
 
   let x = MARGIN_L, maxGen = 1;
   for (const r of roots) { placeNode(r, x); x += subtreeWidth(r) + H_GAP * 3; }
   for (const p of people) if (p.gen) maxGen = Math.max(maxGen, p.gen);
 
-  // višine pasov: v vsakem pasu do dve podvrstici, visoki kot najvišja enota
+  // višine pasov: v vsakem pasu do dve podvrstici, visoki kot najvišja enota v njej
+  // (enota = oseba + morebitna vrsta partnerjev; partnerje štejemo k svoji osebi)
   const maxH0 = {}, maxH1 = {};
   for (const p of people) {
-    if (p.x == null) continue;
+    if (p.bx == null || isPartner(p.vloga)) continue;
     const t = p.subRow ? maxH1 : maxH0;
     t[p.gen] = Math.max(t[p.gen] || 0, unitH(p));
   }
@@ -712,15 +729,12 @@ function render(model) {
     bandH[g] = conn + V_PAD + stackH + V_PAD;
     yCur += bandH[g];
   }
-  // položaji okvirčkov (oseba + partnerji pod njo)
+  // y-položaji: oseba (glede na podvrstico), pod njo tesno vrsta partnerjev
   for (const p of people) {
-    if (p.x == null) continue;
-    p.bx = p.x;
+    if (p.bx == null || isPartner(p.vloga)) continue;
     p.y = bandTop[p.gen] + (p.gen > 1 ? CONNECT : 0) + V_PAD + (p.subRow ? subOff[p.gen] : 0);
-    p.partners.forEach((pa, i) => {
-      pa.bx = p.x + (BOX_W - PBOX_W);              // poravnano desno pod osebo
-      pa.y = p.y + BOX_H + PSTACK_GAP + i * (PBOX_H + PSTACK_GAP);
-    });
+    const rowY = p.y + BOX_H + PSTACK_GAP;
+    for (const pa of p.partners) pa.y = rowY;
   }
   const totalW = Math.max(x - H_GAP * 3 + MARGIN_R, 720);
   const totalH = yCur + LEGEND_H;
@@ -732,24 +746,44 @@ function render(model) {
     svg += `<text x="12" y="${bandTop[g] + bandH[g] / 2 + 4}" font-size="11" fill="#8b8b86">${T('gen')} ${g}</text>`;
   }
   // povezave
+  const line = (x1, y1, x2, y2, col) =>
+    `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="1.5"/>`;
+
+  // starš (oseba ali partner) → njegovi otroci: navpičnica navzdol, vodoravno vodilo, spusti k otrokom
+  const childLinks = (owner, ox, oy, gen) => {
+    if (!owner.children.length) return '';
+    const busY = bandTop[gen + 1] + CONNECT / 2;
+    let s = '', minX = ox, maxX = ox;
+    for (const c of owner.children) {
+      const cx = c.bx + BOX_W / 2;
+      minX = Math.min(minX, cx); maxX = Math.max(maxX, cx);
+      s += line(cx, busY, cx, c.y, LINE_COLOR);
+    }
+    s += line(ox, oy, ox, busY, LINE_COLOR);
+    s += line(minX, busY, maxX, busY, LINE_COLOR);
+    return s;
+  };
+
   for (const p of people) {
-    if (p.bx == null) continue;
-    if (p.partners.length) {  // navpična črtica oseba–partner
-      const lx = p.bx + BOX_W - PBOX_W / 2;
-      svg += `<line x1="${lx}" y1="${p.y + BOX_H}" x2="${lx}" y2="${p.y + BOX_H + PSTACK_GAP}" stroke="${LINE_COLOR}" stroke-width="1.5"/>`;
-    }
-    if (p.children.length) {
-      const px = p.bx + BOX_W / 2, py = p.y + unitH(p);
-      const busY = bandTop[p.gen + 1] + CONNECT / 2;
+    if (p.bx == null || isPartner(p.vloga)) continue;
+    // oseba → njeni partnerji: pahljača navzdol v vrsto partnerjev
+    if (p.partners.length) {
+      const px = p.bx + BOX_W / 2;
+      const busY = p.y + BOX_H + PSTACK_GAP / 2;
       let minX = px, maxX = px;
-      for (const c of p.children) {
-        const cxTop = c.bx + BOX_W / 2;
-        minX = Math.min(minX, cxTop); maxX = Math.max(maxX, cxTop);
-        svg += `<line x1="${cxTop}" y1="${busY}" x2="${cxTop}" y2="${c.y}" stroke="${LINE_COLOR}" stroke-width="1.5"/>`;
+      for (const pa of p.partners) {
+        const cx = pa.bx + PBOX_W / 2;
+        minX = Math.min(minX, cx); maxX = Math.max(maxX, cx);
+        svg += line(cx, busY, cx, pa.y, PARTNER_COLOR);
       }
-      svg += `<line x1="${px}" y1="${py}" x2="${px}" y2="${busY}" stroke="${LINE_COLOR}" stroke-width="1.5"/>`;
-      svg += `<line x1="${minX}" y1="${busY}" x2="${maxX}" y2="${busY}" stroke="${LINE_COLOR}" stroke-width="1.5"/>`;
+      svg += line(px, p.y + BOX_H, px, busY, PARTNER_COLOR);
+      svg += line(minX, busY, maxX, busY, PARTNER_COLOR);
     }
+    // otroci osebe visijo iz dna njenega okvirčka (ne iz zraka pod partnerji)
+    svg += childLinks(p, p.bx + BOX_W / 2, p.y + BOX_H, p.gen);
+    // otroci vsakega partnerja visijo iz dna njegovega okvirčka
+    for (const pa of p.partners)
+      svg += childLinks(pa, pa.bx + PBOX_W / 2, pa.y + PBOX_H, pa.gen);
   }
   // okvirčki
   for (const p of people) {
@@ -988,11 +1022,10 @@ document.getElementById('pSvg').onclick = () => {
            (treeTitle || T('appTitle')) + '.svg', 'image/svg+xml');
 };
 
-/* ============================ Menjava jezika ============================ */
+/* ============================ Besedila vmesnika (angleščina) ============================ */
 function applyLang() {
   document.documentElement.lang = T('htmlLang');
   document.getElementById('btnOpen').textContent   = T('open');
-  document.getElementById('btnLang').textContent   = T('langBtn');
   document.getElementById('btnFit').textContent    = T('fit');
   document.getElementById('btnPrint').textContent  = T('print');
 
@@ -1035,12 +1068,6 @@ function applyLang() {
     document.title = T('appTitle');
   }
 }
-document.getElementById('btnLang').onclick = () => {
-  lang = (lang === 'sl') ? 'en' : 'sl';
-  try { localStorage.setItem('drevo-lang', lang); } catch {}
-  applyLang();
-};
-
 /* ===================== Testni primer + odlagalno polje ===================== */
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
